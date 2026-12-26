@@ -2,7 +2,7 @@
 # Builds Hardware Monitor and installs it in ~/Applications.
 # Use --no-install to only build it, in build/.
 set -euo pipefail
-version="${VERSION:-1.0.0}"
+version="${VERSION:-1.1.0}"
 cd "$(dirname "$0")"
 
 app="build/Hardware Monitor.app"
