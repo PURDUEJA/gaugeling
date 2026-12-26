@@ -14,6 +14,7 @@ enum Main {
 
 struct HardwareMonitorApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @AppStorage("showInMenuBar") private var showInMenuBar = true
 
     var body: some Scene {
         Window("Hardware Monitor", id: "main") {
@@ -24,14 +25,22 @@ struct HardwareMonitorApp: App {
         .defaultSize(width: 960, height: 640)
         .windowStyle(.hiddenTitleBar)
         .commands { CommandMenu("Widgets") { WidgetMenuItems() } }
+
+        MenuBarExtra("Hardware Monitor", systemImage: "gauge.with.dots.needle.50percent", isInserted: $showInMenuBar) {
+            MenuBarPanel()
+        }
+        .menuBarExtraStyle(.window)
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) { Widgets.shared.restore() }
 
-    // Widgets keep the app running after the dashboard is closed.
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { Widgets.shared.shown.isEmpty }
+    // The menu bar icon and widgets keep the app running after the dashboard is closed.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        let showInMenuBar = UserDefaults.standard.object(forKey: "showInMenuBar") as? Bool ?? true
+        return !showInMenuBar && Widgets.shared.shown.isEmpty
+    }
 
     // Clicking the Dock icon: widgets count as open windows, so ask for the dashboard explicitly.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {

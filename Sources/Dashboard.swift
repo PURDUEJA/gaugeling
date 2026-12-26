@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum Theme {
+enum Theme {
     static let background = Color(red: 0.075, green: 0.075, blue: 0.095)
     static let card = Color(red: 0.118, green: 0.118, blue: 0.149)
     static let track = Color.white.opacity(0.08)
@@ -61,6 +61,7 @@ struct Dashboard: View {
         .onAppear {
             Widgets.shared.openDashboard = {
                 openWindow(id: "main")
+                NSApp.windows.filter(\.isMiniaturized).forEach { $0.deminiaturize(nil) }
                 NSApp.activate(ignoringOtherApps: true)
             }
         }
@@ -200,14 +201,22 @@ private struct SmallCard: View {
             }
             Spacer(minLength: 0)
             Text(value).font(.system(size: 28, weight: .semibold)).monospacedDigit()
-            GeometryReader { g in
-                Capsule().fill(Theme.track)
-                Capsule().fill(Theme.load).frame(width: max(6, g.size.width * min(1, fraction)))
-            }
-            .frame(height: 6)
+            Bar(fraction: fraction)
             Text(detail).font(.callout).foregroundStyle(Theme.secondary).lineLimit(1).minimumScaleFactor(0.8)
         }
         .card()
+    }
+}
+
+struct Bar: View {
+    let fraction: Double
+
+    var body: some View {
+        GeometryReader { g in
+            Capsule().fill(Theme.track)
+            Capsule().fill(Theme.load).frame(width: max(6, g.size.width * min(1, fraction)))
+        }
+        .frame(height: 6)
     }
 }
 
@@ -240,9 +249,9 @@ private extension View {
     }
 }
 
-private func percent(_ fraction: Double) -> String { "\(Int((fraction * 100).rounded()))%" }
+func percent(_ fraction: Double) -> String { "\(Int((fraction * 100).rounded()))%" }
 
-private func degrees(_ celsius: Double, _ fahrenheit: Bool) -> String {
+func degrees(_ celsius: Double, _ fahrenheit: Bool) -> String {
     "\(Int((fahrenheit ? celsius * 9 / 5 + 32 : celsius).rounded()))°\(fahrenheit ? "F" : "C")"
 }
 
@@ -250,6 +259,6 @@ private func gigabytes(_ bytes: Double, _ unit: Double, _ decimals: Int) -> Stri
     String(format: "%.\(decimals)f GB", bytes / unit)
 }
 
-private func speed(_ bytes: Double) -> String {
+func speed(_ bytes: Double) -> String {
     bytes >= 1e6 ? String(format: "%.1f MB/s", bytes / 1e6) : String(format: "%.0f KB/s", bytes / 1e3)
 }

@@ -120,6 +120,7 @@ private struct WidgetView: View {
 struct WidgetMenuItems: View {
     @ObservedObject private var widgets = Widgets.shared
     @ObservedObject private var monitor = Monitor.shared
+    @AppStorage("showInMenuBar") private var showInMenuBar = true
 
     var body: some View {
         ForEach(Metric.allCases.filter { $0 != .battery || monitor.now.battery != nil }, id: \.self) { metric in
@@ -128,5 +129,6 @@ struct WidgetMenuItems: View {
         }
         Divider()
         Toggle("Keep Widgets on Top", isOn: $widgets.onTop)
+        Toggle("Show in Menu Bar", isOn: $showInMenuBar)
     }
 }
