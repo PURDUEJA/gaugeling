@@ -1,0 +1,46 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./test.sh --no-hardware
+      - run: ./build.sh --no-install
+
+  # Pushing a tag such as v1.0.0 builds that version and publishes it as a release.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh --no-install
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd build
+          ditto -c -k --norsrc --keepParent "Hardware Monitor.app" Hardware-Monitor.zip
+          shasum -a 256 Hardware-Monitor.zip > Hardware-Monitor.zip.sha256
+          gh release create "$GITHUB_REF_NAME" Hardware-Monitor.zip Hardware-Monitor.zip.sha256 \
+            --repo "$GITHUB_REPOSITORY" --title "Hardware Monitor ${GITHUB_REF_NAME#v}" \
+            --notes "Download **Hardware-Monitor.zip**, then follow the [install steps](https://github.com/$GITHUB_REPOSITORY#install). Needs an Apple silicon Mac with macOS 14 or later."

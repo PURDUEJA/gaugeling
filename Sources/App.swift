@@ -64,36 +64,3 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 }
-
-final class Monitor: ObservableObject {
-    static let shared = Monitor()
-
-    @Published var now = Sample()
-    @Published var cpuHistory: [Double] = []
-    @Published var gpuHistory: [Double] = []
-
-    static let interval = 2.0, historyLength = 60   // two minutes
-
-    private let queue = DispatchQueue(label: "readings", qos: .utility)
-    private let timer: DispatchSourceTimer
-
-    private init() {
-        let reader = Reader()
-        timer = DispatchSource.makeTimerSource(queue: queue)
-        queue.async { _ = reader.read() }   // baseline for usage and network speed
-        timer.schedule(deadline: .now() + 0.5, repeating: Self.interval, leeway: .milliseconds(200))
-        timer.setEventHandler { [weak self] in
-            let sample = reader.read()
-            DispatchQueue.main.async { self?.add(sample) }
-        }
-        timer.resume()
-    }
-
-    deinit { timer.cancel() }
-
-    private func add(_ s: Sample) {
-        now = s
-        cpuHistory = (cpuHistory + [s.cpu]).suffix(Self.historyLength)
-        gpuHistory = (gpuHistory + [s.gpu ?? 0]).suffix(Self.historyLength)
-    }
-}

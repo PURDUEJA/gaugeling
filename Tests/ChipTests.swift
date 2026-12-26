@@ -33,6 +33,9 @@ enum ChipTests {
                == [CoreGroup(name: "Super", load: 1), CoreGroup(name: "Performance", load: 0.5), CoreGroup(name: "Efficiency", load: 0)], "M6 cores")
         expect(groups("EP", nil, [1]).isEmpty, "mismatched core list is ignored")
 
+        // GitHub's build machines are virtual Macs without sensors.
+        if CommandLine.arguments.contains("--no-hardware") { finish() }
+
         // On this Mac.
         let cores = ProcessInfo.processInfo.processorCount
         expect(readClusters().count == cores, "this Mac: all \(cores) cores identified")
@@ -46,6 +49,10 @@ enum ChipTests {
             Temperatures(chip: chip).read(into: &s)
             expect((10..<130).contains(s.cpuTemp ?? 0), "this Mac treated as \(chip): CPU \(s.cpuTemp ?? 0)")
         }
+        finish()
+    }
+
+    static func finish() -> Never {
         print(failures == 0 ? "All passed" : "\(failures) failed")
         exit(failures == 0 ? 0 : 1)
     }

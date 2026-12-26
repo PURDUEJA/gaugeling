@@ -6,8 +6,8 @@ struct Dashboard: View {
     @ObservedObject private var monitor = Monitor.shared
     @Environment(\.theme) private var theme
     @AppStorage("fahrenheit") private var fahrenheit = fahrenheitByDefault
-    private let gpuCores = gpuCoreCount()
-    private let chip = sysctlString("machdep.cpu.brand_string")
+    var gpuCores = gpuCoreCount()
+    var chip = sysctlString("machdep.cpu.brand_string")
 
     var body: some View {
         let s = monitor.now
