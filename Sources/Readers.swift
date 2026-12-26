@@ -63,10 +63,10 @@ final class Temperatures {
 
     func read(into s: inout Sample) {
         s.cpuTemp = hottest(cpu)
-        // GPU sensors drop out for a moment even under load, so keep the last value for 10 seconds.
+        // The chip often leaves 15 seconds or more between GPU readings, even under load.
         let now = ProcessInfo.processInfo.systemUptime
         if let value = hottest(gpu) { lastGPU = (value, now) }
-        if let last = lastGPU, now - last.time < 10 { s.gpuTemp = last.value }
+        if let last = lastGPU, now - last.time < 60 { s.gpuTemp = last.value }
         s.diskTemp = hottest(disk)
         s.batteryTemp = hottest(battery)
     }

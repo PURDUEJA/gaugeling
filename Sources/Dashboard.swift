@@ -15,9 +15,12 @@ private enum Theme {
     }
 }
 
+let fahrenheitByDefault = Locale.current.measurementSystem == .us
+
 struct Dashboard: View {
-    @StateObject private var monitor = Monitor()
-    @AppStorage("fahrenheit") private var fahrenheit = Locale.current.measurementSystem == .us
+    @ObservedObject private var monitor = Monitor.shared
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage("fahrenheit") private var fahrenheit = fahrenheitByDefault
     private let gpuCores = gpuCoreCount()
     private let chip = sysctlString("machdep.cpu.brand_string")
 
@@ -27,6 +30,9 @@ struct Dashboard: View {
             HStack {
                 Text(chip).font(.title2.weight(.semibold))
                 Spacer()
+                Menu { WidgetMenuItems() } label: { Label("Widgets", systemImage: "plus.square.on.square") }
+                    .fixedSize()
+                    .help("Add small live widgets to your desktop")
                 Picker("Temperature unit", selection: $fahrenheit) {
                     Text("°C").tag(false)
                     Text("°F").tag(true)
@@ -38,29 +44,75 @@ struct Dashboard: View {
                 MainCard(title: "CPU", load: s.cpu, celsius: s.cpuTemp, fahrenheit: fahrenheit, history: monitor.cpuHistory,
                          detail: "Performance cores \(percent(s.performanceCores))   ·   Efficiency cores \(percent(s.efficiencyCores))")
                 MainCard(title: "GPU", load: s.gpu, celsius: s.gpuTemp, fahrenheit: fahrenheit, history: monitor.gpuHistory,
-                         detail: s.gpuTemp == nil ? "Temperature sensor is asleep" : gpuCores.map { "\($0) cores" } ?? " ")
+                         detail: s.gpuTemp == nil ? "Waiting for a temperature reading" : gpuCores.map { "\($0) cores" } ?? " ")
             }
 
             HStack(spacing: 16) {
-                SmallCard(title: "Memory", icon: "memorychip", value: percent(s.memoryUsed / s.memoryTotal),
-                          fraction: s.memoryUsed / s.memoryTotal,
-                          detail: "\(gigabytes(s.memoryUsed, 1_073_741_824, 1)) of \(gigabytes(s.memoryTotal, 1_073_741_824, 0))")
-                SmallCard(title: "Storage", icon: "internaldrive", value: percent(s.diskUsed / s.diskTotal),
-                          fraction: s.diskUsed / s.diskTotal,
-                          detail: "\(gigabytes(s.diskUsed, 1e9, 0)) of \(gigabytes(s.diskTotal, 1e9, 0))",
-                          celsius: s.diskTemp, fahrenheit: fahrenheit)
-                if let battery = s.battery {
-                    SmallCard(title: "Battery", icon: s.charging ? "battery.100.bolt" : "battery.75", value: percent(battery),
-                              fraction: battery, detail: s.charging ? "Charging" : "Not charging",
-                              celsius: s.batteryTemp, fahrenheit: fahrenheit)
-                }
-                NetworkCard(download: s.download, upload: s.upload)
+                MetricCard(metric: .memory, sample: s, fahrenheit: fahrenheit)
+                MetricCard(metric: .storage, sample: s, fahrenheit: fahrenheit)
+                if s.battery != nil { MetricCard(metric: .battery, sample: s, fahrenheit: fahrenheit) }
+                MetricCard(metric: .network, sample: s, fahrenheit: fahrenheit)
             }
             .frame(height: 150)
         }
         .padding(.horizontal, 24).padding(.bottom, 24).padding(.top, 8)
         .background(Theme.background.ignoresSafeArea())
         .foregroundStyle(.white)
+        .onAppear {
+            Widgets.shared.openDashboard = {
+                openWindow(id: "main")
+                NSApp.activate(ignoringOtherApps: true)
+            }
+        }
+    }
+}
+
+/// One small card, used in the dashboard's bottom row and as a desktop widget.
+struct MetricCard: View {
+    let metric: Metric, sample: Sample, fahrenheit: Bool
+
+    var body: some View {
+        let s = sample
+        switch metric {
+        case .cpu:
+            DialCard(title: "CPU", icon: "cpu", load: s.cpu, celsius: s.cpuTemp, fahrenheit: fahrenheit)
+        case .gpu:
+            DialCard(title: "GPU", icon: "display", load: s.gpu, celsius: s.gpuTemp, fahrenheit: fahrenheit)
+        case .memory:
+            SmallCard(title: "Memory", icon: "memorychip", value: percent(s.memoryUsed / s.memoryTotal),
+                      fraction: s.memoryUsed / s.memoryTotal,
+                      detail: "\(gigabytes(s.memoryUsed, 1_073_741_824, 1)) of \(gigabytes(s.memoryTotal, 1_073_741_824, 0))")
+        case .storage:
+            SmallCard(title: "Storage", icon: "internaldrive", value: percent(s.diskUsed / s.diskTotal),
+                      fraction: s.diskUsed / s.diskTotal,
+                      detail: "\(gigabytes(s.diskUsed, 1e9, 0)) of \(gigabytes(s.diskTotal, 1e9, 0))",
+                      celsius: s.diskTemp, fahrenheit: fahrenheit)
+        case .battery:
+            SmallCard(title: "Battery", icon: s.charging ? "battery.100.bolt" : "battery.75", value: s.battery.map(percent) ?? "–",
+                      fraction: s.battery ?? 0, detail: s.charging ? "Charging" : "Not charging",
+                      celsius: s.batteryTemp, fahrenheit: fahrenheit)
+        case .network:
+            NetworkCard(download: s.download, upload: s.upload)
+        }
+    }
+}
+
+private struct DialCard: View {
+    let title: String, icon: String, load: Double?, celsius: Double?, fahrenheit: Bool
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Label(title, systemImage: icon).font(.headline)
+                Spacer()
+                if let celsius {
+                    Text(degrees(celsius, fahrenheit)).font(.headline).monospacedDigit().foregroundStyle(Theme.temperature(celsius))
+                }
+            }
+            Dial(label: "Load", text: load.map(percent) ?? "–", fraction: load ?? 0, color: Theme.load, compact: true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .card()
     }
 }
 
@@ -86,24 +138,25 @@ private struct MainCard: View {
 
 private struct Dial: View {
     let label: String, text: String, fraction: Double, color: Color
+    var compact = false
     private let sweep = 0.75   // three quarters of a circle, open at the bottom
 
     var body: some View {
         ZStack {
             Circle().trim(from: 0, to: sweep)
-                .stroke(Theme.track, style: StrokeStyle(lineWidth: 11, lineCap: .round)).rotationEffect(.degrees(135))
+                .stroke(Theme.track, style: StrokeStyle(lineWidth: compact ? 8 : 11, lineCap: .round)).rotationEffect(.degrees(135))
             Circle().trim(from: 0, to: sweep * min(1, max(0.001, fraction)))
-                .stroke(color, style: StrokeStyle(lineWidth: 11, lineCap: .round)).rotationEffect(.degrees(135))
+                .stroke(fraction > 0 ? color : .clear, style: StrokeStyle(lineWidth: compact ? 8 : 11, lineCap: .round)).rotationEffect(.degrees(135))
                 .animation(.easeOut(duration: 0.5), value: fraction)
             VStack(spacing: 2) {
-                Text(text).font(.system(size: 34, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                Text(label).font(.callout).foregroundStyle(Theme.secondary)
+                Text(text).font(.system(size: compact ? 22 : 34, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                Text(label).font(compact ? .caption : .callout).foregroundStyle(Theme.secondary)
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, compact ? 12 : 18)
         }
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: 170)
-        .padding(6)
+        .padding(compact ? 4 : 6)
         .accessibilityElement(children: .combine)
     }
 }

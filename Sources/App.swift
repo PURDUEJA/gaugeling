@@ -23,14 +23,26 @@ struct HardwareMonitorApp: App {
         }
         .defaultSize(width: 960, height: 640)
         .windowStyle(.hiddenTitleBar)
+        .commands { CommandMenu("Widgets") { WidgetMenuItems() } }
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationDidFinishLaunching(_ notification: Notification) { Widgets.shared.restore() }
+
+    // Widgets keep the app running after the dashboard is closed.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { Widgets.shared.shown.isEmpty }
+
+    // Clicking the Dock icon: widgets count as open windows, so ask for the dashboard explicitly.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        Widgets.shared.openDashboard()
+        return true
+    }
 }
 
 final class Monitor: ObservableObject {
+    static let shared = Monitor()
+
     @Published var now = Sample()
     @Published var cpuHistory: [Double] = []
     @Published var gpuHistory: [Double] = []
@@ -40,7 +52,7 @@ final class Monitor: ObservableObject {
     private let queue = DispatchQueue(label: "readings", qos: .utility)
     private let timer: DispatchSourceTimer
 
-    init() {
+    private init() {
         let reader = Reader()
         timer = DispatchSource.makeTimerSource(queue: queue)
         queue.async { _ = reader.read() }   // baseline for usage and network speed
