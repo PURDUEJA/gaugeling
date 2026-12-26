@@ -18,35 +18,54 @@ struct Sample {
     var batteryTemp: Double?
 }
 
-// Apple has no public temperature API. These IOKit functions are what other
-// Mac monitoring tools use; they need no admin rights.
-@_silgen_name("IOHIDEventSystemClientCreate")
-private func HIDClientCreate(_ allocator: CFAllocator?) -> Unmanaged<AnyObject>?
-@_silgen_name("IOHIDEventSystemClientSetMatching")
-private func HIDClientSetMatching(_ client: AnyObject, _ matching: CFDictionary) -> Int32
-@_silgen_name("IOHIDEventSystemClientCopyServices")
-private func HIDClientCopyServices(_ client: AnyObject) -> Unmanaged<CFArray>?
-@_silgen_name("IOHIDServiceClientCopyProperty")
-private func HIDServiceCopyProperty(_ service: AnyObject, _ key: CFString) -> Unmanaged<AnyObject>?
-@_silgen_name("IOHIDServiceClientCopyEvent")
-private func HIDServiceCopyEvent(_ service: AnyObject, _ type: Int64, _ options: Int32, _ timestamp: Int64) -> Unmanaged<AnyObject>?
-@_silgen_name("IOHIDEventGetFloatValue")
-private func HIDEventGetFloat(_ event: AnyObject, _ field: Int32) -> Double
+/// Apple has no public temperature API. These IOKit functions are what other Mac monitoring
+/// tools use; they need no admin rights. They are looked up while running, so if a macOS update
+/// removes one, the app loses some temperatures instead of failing to open.
+struct HIDFunctions {
+    typealias Create = @convention(c) (CFAllocator?) -> Unmanaged<CFTypeRef>?
+    typealias SetMatching = @convention(c) (CFTypeRef, CFDictionary) -> Int32
+    typealias CopyServices = @convention(c) (CFTypeRef) -> Unmanaged<CFArray>?
+    typealias CopyProperty = @convention(c) (CFTypeRef, CFString) -> Unmanaged<CFTypeRef>?
+    typealias CopyEvent = @convention(c) (CFTypeRef, Int64, Int32, Int64) -> Unmanaged<CFTypeRef>?
+    typealias GetFloat = @convention(c) (CFTypeRef, Int32) -> Double
+
+    let create: Create, setMatching: SetMatching, copyServices: CopyServices
+    let copyProperty: CopyProperty, copyEvent: CopyEvent, getFloat: GetFloat
+
+    init?() {
+        guard let library = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_LAZY),
+              let create = dlsym(library, "IOHIDEventSystemClientCreate"),
+              let setMatching = dlsym(library, "IOHIDEventSystemClientSetMatching"),
+              let copyServices = dlsym(library, "IOHIDEventSystemClientCopyServices"),
+              let copyProperty = dlsym(library, "IOHIDServiceClientCopyProperty"),
+              let copyEvent = dlsym(library, "IOHIDServiceClientCopyEvent"),
+              let getFloat = dlsym(library, "IOHIDEventGetFloatValue") else { return nil }
+        self.create = unsafeBitCast(create, to: Create.self)
+        self.setMatching = unsafeBitCast(setMatching, to: SetMatching.self)
+        self.copyServices = unsafeBitCast(copyServices, to: CopyServices.self)
+        self.copyProperty = unsafeBitCast(copyProperty, to: CopyProperty.self)
+        self.copyEvent = unsafeBitCast(copyEvent, to: CopyEvent.self)
+        self.getFloat = unsafeBitCast(getFloat, to: GetFloat.self)
+    }
+}
 
 /// M1 names its CPU and GPU sensors in the HID system. Later chips mostly don't, so the
 /// system controller is asked next, using the names known for that chip.
 final class Temperatures {
-    private let client = HIDClientCreate(kCFAllocatorDefault)?.takeRetainedValue()
+    private let hid: HIDFunctions?
+    private let client: CFTypeRef?
     private let smc = SMC()
     private var cpu: [AnyObject] = [], gpu: [AnyObject] = [], disk: [AnyObject] = [], battery: [AnyObject] = [], die: [AnyObject] = []
-    private var cpuKeys: [String] = [], gpuKeys: [String] = [], otherGPUKeys: [String] = []
+    private var cpuKeys: [String] = [], gpuKeys: [String] = [], otherCPUKeys: [String] = [], otherGPUKeys: [String] = []
     private var lastGPU: (value: Double, time: Double)?
 
-    init(chip: String = sysctlString("machdep.cpu.brand_string")) {
-        if let client {
-            _ = HIDClientSetMatching(client, ["PrimaryUsagePage": 0xff00, "PrimaryUsage": 5] as CFDictionary)
-            for service in HIDClientCopyServices(client)?.takeRetainedValue() as? [AnyObject] ?? [] {
-                guard let name = HIDServiceCopyProperty(service, "Product" as CFString)?.takeRetainedValue() as? String else { continue }
+    init(chip: String = sysctlString("machdep.cpu.brand_string"), hid: HIDFunctions? = HIDFunctions()) {
+        self.hid = hid
+        client = hid?.create(kCFAllocatorDefault)?.takeRetainedValue()
+        if let hid, let client {
+            _ = hid.setMatching(client, ["PrimaryUsagePage": 0xff00, "PrimaryUsage": 5] as CFDictionary)
+            for service in hid.copyServices(client)?.takeRetainedValue() as? [AnyObject] ?? [] {
+                guard let name = hid.copyProperty(service, "Product" as CFString)?.takeRetainedValue() as? String else { continue }
                 if name.hasPrefix("pACC") || name.hasPrefix("eACC") { cpu.append(service) }
                 else if name.hasPrefix("GPU") { gpu.append(service) }
                 else if name.hasPrefix("NAND") { disk.append(service) }
@@ -57,8 +76,12 @@ final class Temperatures {
         let known = ChipSensors(chip: chip)
         cpuKeys = known.cpu.filter { smc?.value($0) != nil }
         gpuKeys = known.gpu.filter { smc?.value($0) != nil }
-        if gpu.isEmpty && gpuKeys.isEmpty {   // a chip newer than the list
-            otherGPUKeys = smc?.names(prefix: "Tg").filter { smc?.value($0) != nil } ?? []
+        // A chip newer than the list: use whatever sensors its controller has for the same parts.
+        let needsCPU = cpu.isEmpty && cpuKeys.isEmpty, needsGPU = gpu.isEmpty && gpuKeys.isEmpty
+        if needsCPU || needsGPU {
+            let names = smc?.names(prefix: "T").filter { smc?.value($0) != nil } ?? []
+            if needsCPU { otherCPUKeys = names.filter { $0.hasPrefix("Tp") || $0.hasPrefix("Te") } }
+            if needsGPU { otherGPUKeys = names.filter { $0.hasPrefix("Tg") } }
         }
     }
 
@@ -67,8 +90,8 @@ final class Temperatures {
     /// The hottest sensor in the group.
     private func hottest(_ services: [AnyObject]) -> Double? {
         services.compactMap { service in
-            guard let event = HIDServiceCopyEvent(service, 15, 0, 0)?.takeRetainedValue() else { return nil }
-            let value = HIDEventGetFloat(event, 15 << 16)
+            guard let hid, let event = hid.copyEvent(service, 15, 0, 0)?.takeRetainedValue() else { return nil }
+            let value = hid.getFloat(event, 15 << 16)
             return Self.isReal(value) && value != 30 ? value : nil   // a powered-down sensor reports exactly 30
         }.max()
     }
@@ -77,14 +100,18 @@ final class Temperatures {
         keys.compactMap { smc?.value($0) }.filter(Self.isReal)
     }
 
+    /// Some unlisted sensors may be limits rather than readings, so these are averaged.
+    private func average(_ keys: [String]) -> Double? {
+        let values = readings(keys)
+        return values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
+    }
+
     func read(into s: inout Sample) {
-        s.cpuTemp = hottest(cpu) ?? readings(cpuKeys).max() ?? hottest(die)
+        s.cpuTemp = hottest(cpu) ?? readings(cpuKeys).max() ?? hottest(die) ?? average(otherCPUKeys)
         s.diskTemp = hottest(disk) ?? readings(["TH0x"]).max()
         s.batteryTemp = hottest(battery) ?? readings(["TB1T", "TB2T"]).max()
 
-        // Some of the unlisted sensors may be limits rather than readings, so average those.
-        let others = readings(otherGPUKeys)
-        let gpuNow = hottest(gpu) ?? readings(gpuKeys).max() ?? (others.isEmpty ? nil : others.reduce(0, +) / Double(others.count))
+        let gpuNow = hottest(gpu) ?? readings(gpuKeys).max() ?? average(otherGPUKeys)
         // The chip often leaves 15 seconds or more between GPU readings, even under load.
         let now = ProcessInfo.processInfo.systemUptime
         if let gpuNow { lastGPU = (gpuNow, now) }
@@ -105,7 +132,8 @@ final class Reader {
 
     func read() -> Sample {
         var s = Sample()
-        readCPU(&s); readGPU(&s); readMemory(&s); readDisk(&s); readNetwork(&s); readBattery(&s)
+        readCPU(&s); readGPU(&s); readMemory(&s); readDisk(&s); readNetwork(&s)
+        if let battery = readBattery() { (s.battery, s.charging) = (battery.level, battery.charging) }
         temperatures.read(into: &s)
         return s
     }
@@ -191,19 +219,22 @@ final class Reader {
         lastNetwork = current
         lastNetworkTime = now
     }
-
-    private func readBattery(_ s: inout Sample) {
-        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return }
-        for source in sources {
-            guard let d = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
-                  d[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
-                  let level = d[kIOPSCurrentCapacityKey] as? Double, let full = d[kIOPSMaxCapacityKey] as? Double, full > 0 else { continue }
-            s.battery = level / full
-            s.charging = d[kIOPSIsChargingKey] as? Bool ?? false
-        }
-    }
 }
+
+/// The built-in battery's level (0...1) and whether it's charging. Nil on Macs without one.
+func readBattery() -> (level: Double, charging: Bool)? {
+    guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+          let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+    for source in sources {
+        guard let d = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
+              d[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
+              let level = d[kIOPSCurrentCapacityKey] as? Double, let full = d[kIOPSMaxCapacityKey] as? Double, full > 0 else { continue }
+        return (level / full, d[kIOPSIsChargingKey] as? Bool ?? false)
+    }
+    return nil
+}
+
+var hasBattery: Bool { readBattery() != nil }
 
 func sysctlString(_ name: String) -> String {
     var size = 0

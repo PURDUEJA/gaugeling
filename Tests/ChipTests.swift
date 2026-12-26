@@ -32,6 +32,7 @@ enum ChipTests {
         expect(groups("EEEEEEPPMMMM", nil, [0, 0, 0, 0, 0, 0, 1, 1, 0.5, 0.5, 0.5, 0.5])
                == [CoreGroup(name: "Super", load: 1), CoreGroup(name: "Performance", load: 0.5), CoreGroup(name: "Efficiency", load: 0)], "M6 cores")
         expect(groups("EP", nil, [1]).isEmpty, "mismatched core list is ignored")
+        expect(groups("EPX", nil, [1, 1, 1]).isEmpty, "unknown kind of core is not left out silently")
 
         // GitHub's build machines are virtual Macs without sensors.
         if CommandLine.arguments.contains("--no-hardware") { finish() }
@@ -48,6 +49,12 @@ enum ChipTests {
             var s = Sample()
             Temperatures(chip: chip).read(into: &s)
             expect((10..<130).contains(s.cpuTemp ?? 0), "this Mac treated as \(chip): CPU \(s.cpuTemp ?? 0)")
+        }
+        // As if a macOS update had removed the undocumented functions.
+        for chip in ["Apple M1", "Apple M9"] {
+            var s = Sample()
+            Temperatures(chip: chip, hid: nil).read(into: &s)
+            expect((10..<130).contains(s.cpuTemp ?? 0), "this Mac treated as \(chip), system controller only: CPU \(s.cpuTemp ?? 0)")
         }
         finish()
     }

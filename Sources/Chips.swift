@@ -45,9 +45,10 @@ struct CoreGroup: Equatable {
 
 /// Average load for each kind of core, fastest kind first.
 /// - clusters: each core's type as macOS reports it, in the same order as `load`: E, M or P.
+/// Empty if there is a kind of core this app doesn't know, rather than leaving it out.
 /// - fastest: macOS's name for the fastest kind: "Performance" up to M4, "Super" from M5.
 func coreGroups(clusters: [String], fastest: String?, load: [Double]) -> [CoreGroup] {
-    guard clusters.count == load.count else { return [] }
+    guard clusters.count == load.count, Set(clusters).isSubset(of: ["P", "M", "E"]) else { return [] }
     let fastestName = fastest ?? (clusters.contains("M") ? "Super" : "Performance")
     return [("P", fastestName), ("M", "Performance"), ("E", "Efficiency")].compactMap { type, name in
         let loads = zip(clusters, load).filter { $0.0 == type }.map(\.1)
