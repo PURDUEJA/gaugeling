@@ -25,15 +25,27 @@ struct HardwareMonitorApp: App {
         }
         .defaultSize(width: 960, height: 640)
         .windowStyle(.hiddenTitleBar)
-        .commands {
-            CommandMenu("Theme") { ThemeMenuItems() }
-            CommandMenu("Widgets") { WidgetMenuItems() }
-        }
+        .commands { AppMenus() }
 
         MenuBarExtra("Hardware Monitor", systemImage: themeSettings.menuBarIcon, isInserted: $showInMenuBar) {
             MenuBarPanel().themed()
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+private struct AppMenus: Commands {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        // The menus exist from launch, even when macOS starts the app without its window.
+        let _ = Widgets.shared.openDashboard = {
+            openWindow(id: "main")
+            NSApp.windows.filter(\.isMiniaturized).forEach { $0.deminiaturize(nil) }
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        CommandMenu("Theme") { ThemeMenuItems() }
+        CommandMenu("Widgets") { WidgetMenuItems() }
     }
 }
 

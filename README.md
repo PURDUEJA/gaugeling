@@ -10,5 +10,6 @@ Mac app showing live CPU, GPU, memory, storage, network and battery readings, wi
 - CPU and GPU temperatures show the hottest sensor on each. The colour changes at 80 °C and again at 95 °C.
 - The chip reports GPU temperature only now and then, so that number can be up to a minute old.
 - Apple has no public temperature API, so a macOS update could break those readings.
-- Tested on an M1 Mac. Other chips name their sensors differently and may show fewer temperatures.
+- Runs on Apple silicon Macs, M1 to M6. It has only been run on an M1 Mac; support for the others uses the sensor names from the open-source [Stats](https://github.com/exelban/stats) app (MIT licence). Newer chips fall back to general chip sensors.
+- `./test.sh` checks the sensor and core handling for each chip.
 - To print one reading in the terminal: `~/Applications/"Hardware Monitor.app"/Contents/MacOS/HardwareMonitor --print`

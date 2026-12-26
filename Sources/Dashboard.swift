@@ -4,7 +4,6 @@ let fahrenheitByDefault = Locale.current.measurementSystem == .us
 
 struct Dashboard: View {
     @ObservedObject private var monitor = Monitor.shared
-    @Environment(\.openWindow) private var openWindow
     @Environment(\.theme) private var theme
     @AppStorage("fahrenheit") private var fahrenheit = fahrenheitByDefault
     private let gpuCores = gpuCoreCount()
@@ -30,9 +29,9 @@ struct Dashboard: View {
 
             HStack(spacing: 16) {
                 MainCard(title: "CPU", load: s.cpu, celsius: s.cpuTemp, fahrenheit: fahrenheit, history: monitor.cpuHistory,
-                         detail: "Performance cores \(percent(s.performanceCores))   ·   Efficiency cores \(percent(s.efficiencyCores))")
+                         detail: coreDetail(s.cores))
                 MainCard(title: "GPU", load: s.gpu, celsius: s.gpuTemp, fahrenheit: fahrenheit, history: monitor.gpuHistory,
-                         detail: s.gpuTemp == nil ? "Waiting for a temperature reading" : gpuCores.map { "\($0) cores" } ?? " ")
+                         detail: s.gpuTemp == nil ? (s.hasGPUSensor ? "Waiting for a temperature reading" : "No GPU temperature on this Mac") : gpuCores.map { "\($0) cores" } ?? " ")
             }
 
             HStack(spacing: 16) {
@@ -49,13 +48,6 @@ struct Dashboard: View {
                 if let decor = theme.scenery { Scenery(decor: decor) } else { theme.background }
             }
             .ignoresSafeArea()
-        }
-        .onAppear {
-            Widgets.shared.openDashboard = {
-                openWindow(id: "main")
-                NSApp.windows.filter(\.isMiniaturized).forEach { $0.deminiaturize(nil) }
-                NSApp.activate(ignoringOtherApps: true)
-            }
         }
     }
 }
@@ -271,6 +263,11 @@ private struct Card: ViewModifier {
 
 private extension View {
     func card() -> some View { modifier(Card()) }
+}
+
+private func coreDetail(_ groups: [CoreGroup]) -> String {
+    let suffix = groups.count > 2 ? "" : " cores"   // M6 has three kinds, which only fit without it
+    return groups.isEmpty ? " " : groups.map { "\($0.name)\(suffix) \(percent($0.load))" }.joined(separator: "   ·   ")
 }
 
 func percent(_ fraction: Double) -> String { "\(Int((fraction * 100).rounded()))%" }

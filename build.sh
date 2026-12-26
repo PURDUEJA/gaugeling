@@ -7,7 +7,7 @@ app="build/Hardware Monitor.app"
 rm -rf build
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" build/icon.iconset
 
-swiftc -O -swift-version 5 -parse-as-library -target "$(uname -m)-apple-macos14.0" \
+swiftc -O -swift-version 5 -parse-as-library -target "arm64-apple-macos14.0" \
   Sources/*.swift -o "$app/Contents/MacOS/HardwareMonitor"
 
 swift icon.swift build/icon.png

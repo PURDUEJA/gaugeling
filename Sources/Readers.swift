@@ -3,10 +3,12 @@ import IOKit
 import IOKit.ps
 
 struct Sample {
-    var cpu = 0.0, performanceCores = 0.0, efficiencyCores = 0.0   // 0...1
+    var cpu = 0.0                                                  // 0...1
+    var cores: [CoreGroup] = []                                    // fastest kind first
     var cpuTemp: Double?                                           // °C
     var gpu: Double?                                               // 0...1
     var gpuTemp: Double?
+    var hasGPUSensor = true
     var memoryUsed = 0.0, memoryTotal = 1.0                        // bytes
     var diskUsed = 0.0, diskTotal = 1.0
     var diskTemp: Double?
@@ -31,44 +33,63 @@ private func HIDServiceCopyEvent(_ service: AnyObject, _ type: Int64, _ options:
 @_silgen_name("IOHIDEventGetFloatValue")
 private func HIDEventGetFloat(_ event: AnyObject, _ field: Int32) -> Double
 
+/// M1 names its CPU and GPU sensors in the HID system. Later chips mostly don't, so the
+/// system controller is asked next, using the names known for that chip.
 final class Temperatures {
     private let client = HIDClientCreate(kCFAllocatorDefault)?.takeRetainedValue()
-    private var cpu: [AnyObject] = [], gpu: [AnyObject] = [], disk: [AnyObject] = [], battery: [AnyObject] = []
+    private let smc = SMC()
+    private var cpu: [AnyObject] = [], gpu: [AnyObject] = [], disk: [AnyObject] = [], battery: [AnyObject] = [], die: [AnyObject] = []
+    private var cpuKeys: [String] = [], gpuKeys: [String] = [], otherGPUKeys: [String] = []
     private var lastGPU: (value: Double, time: Double)?
 
-    init() {
-        guard let client else { return }
-        _ = HIDClientSetMatching(client, ["PrimaryUsagePage": 0xff00, "PrimaryUsage": 5] as CFDictionary)
-        var die: [AnyObject] = []
-        for service in HIDClientCopyServices(client)?.takeRetainedValue() as? [AnyObject] ?? [] {
-            guard let name = HIDServiceCopyProperty(service, "Product" as CFString)?.takeRetainedValue() as? String else { continue }
-            if name.hasPrefix("pACC") || name.hasPrefix("eACC") { cpu.append(service) }
-            else if name.hasPrefix("GPU") { gpu.append(service) }
-            else if name.hasPrefix("NAND") { disk.append(service) }
-            else if name.hasPrefix("gas gauge") { battery.append(service) }
-            else if name.contains("tdie") { die.append(service) }
+    init(chip: String = sysctlString("machdep.cpu.brand_string")) {
+        if let client {
+            _ = HIDClientSetMatching(client, ["PrimaryUsagePage": 0xff00, "PrimaryUsage": 5] as CFDictionary)
+            for service in HIDClientCopyServices(client)?.takeRetainedValue() as? [AnyObject] ?? [] {
+                guard let name = HIDServiceCopyProperty(service, "Product" as CFString)?.takeRetainedValue() as? String else { continue }
+                if name.hasPrefix("pACC") || name.hasPrefix("eACC") { cpu.append(service) }
+                else if name.hasPrefix("GPU") { gpu.append(service) }
+                else if name.hasPrefix("NAND") { disk.append(service) }
+                else if name.hasPrefix("gas gauge") { battery.append(service) }
+                else if name.contains("tdie") { die.append(service) }
+            }
         }
-        if cpu.isEmpty { cpu = die }   // chips that don't name their CPU sensors
+        let known = ChipSensors(chip: chip)
+        cpuKeys = known.cpu.filter { smc?.value($0) != nil }
+        gpuKeys = known.gpu.filter { smc?.value($0) != nil }
+        if gpu.isEmpty && gpuKeys.isEmpty {   // a chip newer than the list
+            otherGPUKeys = smc?.names(prefix: "Tg").filter { smc?.value($0) != nil } ?? []
+        }
     }
+
+    private static func isReal(_ celsius: Double) -> Bool { celsius > 10 && celsius < 130 }
 
     /// The hottest sensor in the group.
     private func hottest(_ services: [AnyObject]) -> Double? {
         services.compactMap { service in
             guard let event = HIDServiceCopyEvent(service, 15, 0, 0)?.takeRetainedValue() else { return nil }
             let value = HIDEventGetFloat(event, 15 << 16)
-            // A powered-down sensor reports exactly 30.
-            return value > 0 && value < 130 && value != 30 ? value : nil
+            return Self.isReal(value) && value != 30 ? value : nil   // a powered-down sensor reports exactly 30
         }.max()
     }
 
+    private func readings(_ keys: [String]) -> [Double] {
+        keys.compactMap { smc?.value($0) }.filter(Self.isReal)
+    }
+
     func read(into s: inout Sample) {
-        s.cpuTemp = hottest(cpu)
+        s.cpuTemp = hottest(cpu) ?? readings(cpuKeys).max() ?? hottest(die)
+        s.diskTemp = hottest(disk) ?? readings(["TH0x"]).max()
+        s.batteryTemp = hottest(battery) ?? readings(["TB1T", "TB2T"]).max()
+
+        // Some of the unlisted sensors may be limits rather than readings, so average those.
+        let others = readings(otherGPUKeys)
+        let gpuNow = hottest(gpu) ?? readings(gpuKeys).max() ?? (others.isEmpty ? nil : others.reduce(0, +) / Double(others.count))
         // The chip often leaves 15 seconds or more between GPU readings, even under load.
         let now = ProcessInfo.processInfo.systemUptime
-        if let value = hottest(gpu) { lastGPU = (value, now) }
+        if let gpuNow { lastGPU = (gpuNow, now) }
         if let last = lastGPU, now - last.time < 60 { s.gpuTemp = last.value }
-        s.diskTemp = hottest(disk)
-        s.batteryTemp = hottest(battery)
+        s.hasGPUSensor = !(gpu.isEmpty && gpuKeys.isEmpty && otherGPUKeys.isEmpty)
     }
 }
 
@@ -76,7 +97,8 @@ final class Temperatures {
 final class Reader {
     private let temperatures = Temperatures()
     private let host = mach_host_self()
-    private let efficiencyCount = sysctlInt("hw.perflevel1.logicalcpu")
+    private let clusters = readClusters()
+    private let fastestCores = sysctlString("hw.perflevel0.name")
     private var lastTicks: [(busy: UInt32, total: UInt32)] = []
     private var lastNetwork: [String: (down: UInt32, up: UInt32)] = [:]
     private var lastNetworkTime = 0.0
@@ -105,9 +127,8 @@ final class Reader {
             let total = now.total &- last.total
             return total == 0 ? 0 : min(1, Double(now.busy &- last.busy) / Double(total))
         }
-        s.cpu = average(load[...])
-        s.efficiencyCores = average(load.prefix(efficiencyCount))   // macOS lists these first
-        s.performanceCores = average(load.dropFirst(efficiencyCount))
+        s.cpu = load.isEmpty ? 0 : load.reduce(0, +) / Double(load.count)
+        s.cores = coreGroups(clusters: clusters, fastest: fastestCores.isEmpty ? nil : fastestCores, load: load)
     }
 
     private func readGPU(_ s: inout Sample) {
@@ -182,15 +203,6 @@ final class Reader {
             s.charging = d[kIOPSIsChargingKey] as? Bool ?? false
         }
     }
-}
-
-private func average(_ values: ArraySlice<Double>) -> Double {
-    values.isEmpty ? 0 : values.reduce(0, +) / Double(values.count)
-}
-
-private func sysctlInt(_ name: String) -> Int {
-    var value: Int32 = 0, size = MemoryLayout<Int32>.size
-    return sysctlbyname(name, &value, &size, nil, 0) == 0 ? Int(value) : 0
 }
 
 func sysctlString(_ name: String) -> String {
