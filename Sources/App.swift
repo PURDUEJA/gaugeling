@@ -15,19 +15,23 @@ enum Main {
 struct HardwareMonitorApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @AppStorage("showInMenuBar") private var showInMenuBar = true
+    private let themeSettings = ThemeSettings()
 
     var body: some Scene {
         Window("Hardware Monitor", id: "main") {
             Dashboard()
                 .frame(minWidth: 860, minHeight: 600)
-                .preferredColorScheme(.dark)
+                .themed(scenery: true)
         }
         .defaultSize(width: 960, height: 640)
         .windowStyle(.hiddenTitleBar)
-        .commands { CommandMenu("Widgets") { WidgetMenuItems() } }
+        .commands {
+            CommandMenu("Theme") { ThemeMenuItems() }
+            CommandMenu("Widgets") { WidgetMenuItems() }
+        }
 
-        MenuBarExtra("Hardware Monitor", systemImage: "gauge.with.dots.needle.50percent", isInserted: $showInMenuBar) {
-            MenuBarPanel()
+        MenuBarExtra("Hardware Monitor", systemImage: themeSettings.menuBarIcon, isInserted: $showInMenuBar) {
+            MenuBarPanel().themed()
         }
         .menuBarExtraStyle(.window)
     }

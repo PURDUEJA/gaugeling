@@ -1,25 +1,11 @@
 import SwiftUI
 
-enum Theme {
-    static let background = Color(red: 0.075, green: 0.075, blue: 0.095)
-    static let card = Color(red: 0.118, green: 0.118, blue: 0.149)
-    static let track = Color.white.opacity(0.08)
-    static let secondary = Color.white.opacity(0.62)
-    static let load = Color(red: 0.55, green: 0.36, blue: 1.0)
-    static let cool = Color(red: 0.20, green: 0.78, blue: 0.82)
-    static let warm = Color(red: 1.0, green: 0.70, blue: 0.25)
-    static let hot = Color(red: 1.0, green: 0.36, blue: 0.38)
-
-    static func temperature(_ celsius: Double) -> Color {
-        celsius >= 95 ? hot : celsius >= 80 ? warm : cool
-    }
-}
-
 let fahrenheitByDefault = Locale.current.measurementSystem == .us
 
 struct Dashboard: View {
     @ObservedObject private var monitor = Monitor.shared
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.theme) private var theme
     @AppStorage("fahrenheit") private var fahrenheit = fahrenheitByDefault
     private let gpuCores = gpuCoreCount()
     private let chip = sysctlString("machdep.cpu.brand_string")
@@ -30,6 +16,8 @@ struct Dashboard: View {
             HStack {
                 Text(chip).font(.title2.weight(.semibold))
                 Spacer()
+                Menu { ThemeMenuItems() } label: { Label("Theme", systemImage: "paintpalette") }
+                    .fixedSize()
                 Menu { WidgetMenuItems() } label: { Label("Widgets", systemImage: "plus.square.on.square") }
                     .fixedSize()
                     .help("Add small live widgets to your desktop")
@@ -56,8 +44,12 @@ struct Dashboard: View {
             .frame(height: 150)
         }
         .padding(.horizontal, 24).padding(.bottom, 24).padding(.top, 8)
-        .background(Theme.background.ignoresSafeArea())
-        .foregroundStyle(.white)
+        .background {
+            Group {
+                if let decor = theme.scenery { Scenery(decor: decor) } else { theme.background }
+            }
+            .ignoresSafeArea()
+        }
         .onAppear {
             Widgets.shared.openDashboard = {
                 openWindow(id: "main")
@@ -99,6 +91,7 @@ struct MetricCard: View {
 }
 
 private struct DialCard: View {
+    @Environment(\.theme) private var theme
     let title: String, icon: String, load: Double?, celsius: Double?, fahrenheit: Bool
 
     var body: some View {
@@ -107,10 +100,10 @@ private struct DialCard: View {
                 Label(title, systemImage: icon).font(.headline)
                 Spacer()
                 if let celsius {
-                    Text(degrees(celsius, fahrenheit)).font(.headline).monospacedDigit().foregroundStyle(Theme.temperature(celsius))
+                    Text(degrees(celsius, fahrenheit)).font(.headline).monospacedDigit().foregroundStyle(theme.temperature(celsius))
                 }
             }
-            Dial(label: "Load", text: load.map(percent) ?? "–", fraction: load ?? 0, color: Theme.load, compact: true)
+            Dial(label: "Load", text: load.map(percent) ?? "–", fraction: load ?? 0, color: theme.load, compact: true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .card()
@@ -118,18 +111,19 @@ private struct DialCard: View {
 }
 
 private struct MainCard: View {
+    @Environment(\.theme) private var theme
     let title: String, load: Double?, celsius: Double?, fahrenheit: Bool, history: [Double], detail: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title).font(.title3.weight(.semibold))
             HStack(spacing: 24) {
-                Dial(label: "Load", text: load.map(percent) ?? "–", fraction: load ?? 0, color: Theme.load)
+                Dial(label: "Load", text: load.map(percent) ?? "–", fraction: load ?? 0, color: theme.load)
                 Dial(label: "Temp", text: celsius.map { degrees($0, fahrenheit) } ?? "–",
-                     fraction: (celsius ?? 0) / 110, color: Theme.temperature(celsius ?? 0))
+                     fraction: (celsius ?? 0) / 110, color: theme.temperature(celsius ?? 0))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Text(detail).font(.callout).foregroundStyle(Theme.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            Text(detail).font(.callout).foregroundStyle(theme.secondary).lineLimit(1).minimumScaleFactor(0.8)
             Graph(values: history).frame(height: 54)
                 .accessibilityLabel("\(title) load, last two minutes")
         }
@@ -138,6 +132,7 @@ private struct MainCard: View {
 }
 
 private struct Dial: View {
+    @Environment(\.theme) private var theme
     let label: String, text: String, fraction: Double, color: Color
     var compact = false
     private let sweep = 0.75   // three quarters of a circle, open at the bottom
@@ -145,13 +140,17 @@ private struct Dial: View {
     var body: some View {
         ZStack {
             Circle().trim(from: 0, to: sweep)
-                .stroke(Theme.track, style: StrokeStyle(lineWidth: compact ? 8 : 11, lineCap: .round)).rotationEffect(.degrees(135))
+                .stroke(theme.track, style: StrokeStyle(lineWidth: compact ? 8 : 11, lineCap: .round)).rotationEffect(.degrees(135))
             Circle().trim(from: 0, to: sweep * min(1, max(0.001, fraction)))
-                .stroke(fraction > 0 ? color : .clear, style: StrokeStyle(lineWidth: compact ? 8 : 11, lineCap: .round)).rotationEffect(.degrees(135))
+                .stroke(arcStyle, style: StrokeStyle(lineWidth: compact ? 8 : 11, lineCap: .round)).rotationEffect(.degrees(135))
                 .animation(.easeOut(duration: 0.5), value: fraction)
+            if let decor = theme.dialRider {
+                Rider(decor: decor, track: .dial, fraction: fraction, size: compact ? 28 : decor == .koi ? 44 : 40, variant: label == "Load" ? 0 : 1)
+                    .padding(-Rider.margin)
+            }
             VStack(spacing: 2) {
                 Text(text).font(.system(size: compact ? 22 : 34, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                Text(label).font(compact ? .caption : .callout).foregroundStyle(Theme.secondary)
+                Text(label).font(compact ? .caption : .callout).foregroundStyle(theme.secondary)
             }
             .padding(.horizontal, compact ? 12 : 18)
         }
@@ -160,9 +159,18 @@ private struct Dial: View {
         .padding(compact ? 4 : 6)
         .accessibilityElement(children: .combine)
     }
+
+    private var arcStyle: AnyShapeStyle {
+        guard fraction > 0 else { return AnyShapeStyle(.clear) }
+        guard theme.dialRider == .star else { return AnyShapeStyle(color) }
+        // Fades in towards the star, like a comet's tail.
+        return AnyShapeStyle(AngularGradient(colors: [color.opacity(0.2), color], center: .center,
+                                             startAngle: .degrees(-12), endAngle: .degrees(360 * sweep * min(1, fraction))))
+    }
 }
 
 private struct Graph: View {
+    @Environment(\.theme) private var theme
     let values: [Double]   // 0...1, newest last
 
     var body: some View {
@@ -177,15 +185,16 @@ private struct Graph: View {
                     points.forEach { p.addLine(to: $0) }
                     p.addLine(to: CGPoint(x: last.x, y: g.size.height))
                 }
-                .fill(LinearGradient(colors: [Theme.load.opacity(0.35), Theme.load.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                Path { $0.addLines(points) }.stroke(Theme.load, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+                .fill(LinearGradient(colors: [theme.load.opacity(0.35), theme.load.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                Path { $0.addLines(points) }.stroke(theme.load, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
             }
         }
-        .overlay(alignment: .bottom) { Theme.track.frame(height: 1) }
+        .overlay(alignment: .bottom) { theme.track.frame(height: 1) }
     }
 }
 
 private struct SmallCard: View {
+    @Environment(\.theme) private var theme
     let title: String, icon: String, value: String, fraction: Double, detail: String
     var celsius: Double? = nil
     var fahrenheit = false
@@ -196,31 +205,40 @@ private struct SmallCard: View {
                 Label(title, systemImage: icon).font(.headline)
                 Spacer()
                 if let celsius {
-                    Text(degrees(celsius, fahrenheit)).font(.headline).monospacedDigit().foregroundStyle(Theme.cool)
+                    Text(degrees(celsius, fahrenheit)).font(.headline).monospacedDigit().foregroundStyle(theme.cool)
                 }
             }
             Spacer(minLength: 0)
             Text(value).font(.system(size: 28, weight: .semibold)).monospacedDigit()
             Bar(fraction: fraction)
-            Text(detail).font(.callout).foregroundStyle(Theme.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            Text(detail).font(.callout).foregroundStyle(theme.secondary).lineLimit(1).minimumScaleFactor(0.8)
         }
         .card()
     }
 }
 
 struct Bar: View {
+    @Environment(\.theme) private var theme
     let fraction: Double
 
     var body: some View {
         GeometryReader { g in
-            Capsule().fill(Theme.track)
-            Capsule().fill(Theme.load).frame(width: max(6, g.size.width * min(1, fraction)))
+            Capsule().fill(theme.track)
+            Capsule().fill(theme.load).frame(width: max(6, g.size.width * min(1, fraction)))
+                .animation(.easeOut(duration: 0.5), value: fraction)
         }
         .frame(height: 6)
+        .overlay {
+            if let decor = theme.barRider {
+                Rider(decor: decor, track: .bar, fraction: fraction, size: 26)
+                    .padding(-Rider.margin)
+            }
+        }
     }
 }
 
 private struct NetworkCard: View {
+    @Environment(\.theme) private var theme
     let download: Double, upload: Double
 
     var body: some View {
@@ -236,17 +254,23 @@ private struct NetworkCard: View {
     private func row(_ name: String, _ rate: Double) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(speed(rate)).font(.title3.weight(.semibold)).monospacedDigit().lineLimit(1)
-            Text(name).font(.callout).foregroundStyle(Theme.secondary)
+            Text(name).font(.callout).foregroundStyle(theme.secondary)
         }
     }
 }
 
-private extension View {
-    func card() -> some View {
-        padding(16)
+private struct Card: ViewModifier {
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        content.padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
+            .background(theme.card, in: RoundedRectangle(cornerRadius: 12))
     }
+}
+
+private extension View {
+    func card() -> some View { modifier(Card()) }
 }
 
 func percent(_ fraction: Double) -> String { "\(Int((fraction * 100).rounded()))%" }

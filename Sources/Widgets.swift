@@ -111,8 +111,7 @@ private struct WidgetView: View {
     var body: some View {
         MetricCard(metric: metric, sample: monitor.now, fahrenheit: fahrenheit)
             .frame(width: Widgets.size.width, height: Widgets.size.height)
-            .foregroundStyle(.white)
-            .environment(\.colorScheme, .dark)
+            .themed()
     }
 }
 

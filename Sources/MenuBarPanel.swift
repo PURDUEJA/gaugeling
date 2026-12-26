@@ -3,6 +3,7 @@ import SwiftUI
 /// The small panel under the menu bar icon.
 struct MenuBarPanel: View {
     @ObservedObject private var monitor = Monitor.shared
+    @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @AppStorage("fahrenheit") private var fahrenheit = fahrenheitByDefault
 
@@ -33,9 +34,7 @@ struct MenuBarPanel: View {
         }
         .padding(16)
         .frame(width: 290)
-        .foregroundStyle(.white)
-        .background(Theme.background)
-        .environment(\.colorScheme, .dark)
+        .background(theme.background)
     }
 
     /// Icons vary in width, so give them a fixed column to keep the names aligned.
@@ -52,7 +51,7 @@ struct MenuBarPanel: View {
                 label(title, icon)
                 Spacer()
                 if let celsius {
-                    Text(degrees(celsius, fahrenheit)).foregroundStyle(Theme.temperature(celsius))
+                    Text(degrees(celsius, fahrenheit)).foregroundStyle(theme.temperature(celsius))
                 }
                 Text(fraction.map(percent) ?? "–").fontWeight(.semibold).frame(width: 46, alignment: .trailing)
             }
