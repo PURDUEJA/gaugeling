@@ -190,7 +190,7 @@ private extension View {
 private func percent(_ fraction: Double) -> String { "\(Int((fraction * 100).rounded()))%" }
 
 private func degrees(_ celsius: Double, _ fahrenheit: Bool) -> String {
-    "\(Int((fahrenheit ? celsius * 9 / 5 + 32 : celsius).rounded()))°"
+    "\(Int((fahrenheit ? celsius * 9 / 5 + 32 : celsius).rounded()))°\(fahrenheit ? "F" : "C")"
 }
 
 private func gigabytes(_ bytes: Double, _ unit: Double, _ decimals: Int) -> String {
