@@ -2,13 +2,13 @@ import SwiftUI
 
 /// The small panel under the menu bar icon.
 struct MenuBarPanel: View {
-    @ObservedObject private var monitor = Monitor.shared
+    @StateObject private var feed = Feed()
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @AppStorage("fahrenheit") private var fahrenheit = fahrenheitByDefault
 
     var body: some View {
-        let s = monitor.now
+        let s = Monitor.shared.now
         VStack(spacing: 14) {
             row("CPU", "cpu", s.cpu, s.cpuTemp)
             row("GPU", "display", s.gpu, s.gpuTemp)
@@ -35,6 +35,7 @@ struct MenuBarPanel: View {
         .padding(16)
         .frame(width: 290)
         .background(theme.background)
+        .updates(feed)
     }
 
     /// Icons vary in width, so give them a fixed column to keep the names aligned.

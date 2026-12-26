@@ -18,7 +18,7 @@ private func loop(_ keyPath: String, from: Any, to: Any, _ duration: Double, del
     return a
 }
 
-private func withoutAnimation(_ body: () -> Void) {
+func withoutAnimation(_ body: () -> Void) {
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     body()
@@ -257,12 +257,7 @@ final class RiderView: NSView {
         }
         pivot.setValue(value(new), forKeyPath: keyPath)
         if let old, old != new {   // same timing as the dial and bar
-            let move = CABasicAnimation(keyPath: keyPath)
-            move.fromValue = value(old)
-            move.toValue = value(new)
-            move.duration = 0.5
-            move.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            pivot.add(move, forKey: "move")
+            pivot.add(glide(keyPath, from: value(old), to: value(new)), forKey: "move")
         }
     }
 }

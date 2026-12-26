@@ -3,14 +3,14 @@ import SwiftUI
 let fahrenheitByDefault = Locale.current.measurementSystem == .us
 
 struct Dashboard: View {
-    @ObservedObject private var monitor = Monitor.shared
+    @StateObject private var feed = Feed()
     @Environment(\.theme) private var theme
     @AppStorage("fahrenheit") private var fahrenheit = fahrenheitByDefault
     var gpuCores = gpuCoreCount()
     var chip = sysctlString("machdep.cpu.brand_string")
 
     var body: some View {
-        let s = monitor.now
+        let monitor = Monitor.shared, s = monitor.now
         VStack(spacing: 16) {
             HStack {
                 Text(chip).font(.title2.weight(.semibold))
@@ -49,6 +49,7 @@ struct Dashboard: View {
             }
             .ignoresSafeArea()
         }
+        .updates(feed)
     }
 }
 
@@ -133,9 +134,8 @@ private struct Dial: View {
         ZStack {
             Circle().trim(from: 0, to: sweep)
                 .stroke(theme.track, style: StrokeStyle(lineWidth: compact ? 8 : 11, lineCap: .round)).rotationEffect(.degrees(135))
-            Circle().trim(from: 0, to: sweep * min(1, max(0.001, fraction)))
-                .stroke(arcStyle, style: StrokeStyle(lineWidth: compact ? 8 : 11, lineCap: .round)).rotationEffect(.degrees(135))
-                .animation(.easeOut(duration: 0.5), value: fraction)
+            Arc(fraction: fraction, color: color, lineWidth: compact ? 8 : 11, fades: theme.dialRider == .star)
+                .padding(-Rider.margin)
             if let decor = theme.dialRider {
                 Rider(decor: decor, track: .dial, fraction: fraction, size: compact ? 28 : decor == .koi ? 44 : 40, variant: label == "Load" ? 0 : 1)
                     .padding(-Rider.margin)
@@ -150,14 +150,6 @@ private struct Dial: View {
         .frame(maxWidth: 170)
         .padding(compact ? 4 : 6)
         .accessibilityElement(children: .combine)
-    }
-
-    private var arcStyle: AnyShapeStyle {
-        guard fraction > 0 else { return AnyShapeStyle(.clear) }
-        guard theme.dialRider == .star else { return AnyShapeStyle(color) }
-        // Fades in towards the star, like a comet's tail.
-        return AnyShapeStyle(AngularGradient(colors: [color.opacity(0.2), color], center: .center,
-                                             startAngle: .degrees(-12), endAngle: .degrees(360 * sweep * min(1, fraction))))
     }
 }
 
@@ -214,10 +206,9 @@ struct Bar: View {
     let fraction: Double
 
     var body: some View {
-        GeometryReader { g in
+        ZStack {
             Capsule().fill(theme.track)
-            Capsule().fill(theme.load).frame(width: max(6, g.size.width * min(1, fraction)))
-                .animation(.easeOut(duration: 0.5), value: fraction)
+            BarFill(fraction: fraction, color: theme.load)
         }
         .frame(height: 6)
         .overlay {

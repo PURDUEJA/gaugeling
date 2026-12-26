@@ -54,7 +54,9 @@ Koi Pond and Starlight have extras you can turn off one by one in the same menu:
 
 - CPU and GPU temperatures show the **hottest** sensor, so they can be higher than in apps that show an average. The colour changes at 80 °C and again at 95 °C.
 - Some chips report GPU temperature only now and then, so it can be up to a minute old, or show a dash just after launch.
-- Apple doesn't document its temperature sensors, so a macOS update could break those readings.
+- Apple doesn't document its temperature sensors, so a macOS update could remove some of those readings. The app shows a dash or leaves them out, and the rest keeps working.
+- On chips newer than M6, the app looks for similar sensors by itself, so temperatures may be less exact until the chip is added.
+- The display pauses while you can't see it, to save power. Graphs still have the full two minutes when you come back.
 - **Tested on an M1 Mac.** Support for M2 to M6 is based on known sensor names but hasn't been tried on those Macs. If a temperature is missing or looks wrong on yours, please [open an issue](https://github.com/PURDUEJA/mac-hardware-monitor/issues) and say which chip and macOS version you have.
 - Fan speed isn't shown.
 

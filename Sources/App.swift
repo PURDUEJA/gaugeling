@@ -50,7 +50,10 @@ private struct AppMenus: Commands {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationDidFinishLaunching(_ notification: Notification) { Widgets.shared.restore() }
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        _ = Monitor.shared   // start reading now, even if no window opens
+        Widgets.shared.restore()
+    }
 
     // The menu bar icon and widgets keep the app running after the dashboard is closed.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

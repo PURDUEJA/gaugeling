@@ -105,24 +105,24 @@ private final class WidgetHostingView: NSHostingView<WidgetView> {
 
 private struct WidgetView: View {
     let metric: Metric
-    @ObservedObject private var monitor = Monitor.shared
+    @StateObject private var feed = Feed()
     @AppStorage("fahrenheit") private var fahrenheit = fahrenheitByDefault
 
     var body: some View {
-        MetricCard(metric: metric, sample: monitor.now, fahrenheit: fahrenheit)
+        MetricCard(metric: metric, sample: Monitor.shared.now, fahrenheit: fahrenheit)
             .frame(width: Widgets.size.width, height: Widgets.size.height)
             .themed()
+            .updates(feed)
     }
 }
 
 /// The choices in the dashboard's Widgets button and in the menu bar.
 struct WidgetMenuItems: View {
     @ObservedObject private var widgets = Widgets.shared
-    @ObservedObject private var monitor = Monitor.shared
     @AppStorage("showInMenuBar") private var showInMenuBar = true
 
     var body: some View {
-        ForEach(Metric.allCases.filter { $0 != .battery || monitor.now.battery != nil }, id: \.self) { metric in
+        ForEach(Metric.allCases.filter { $0 != .battery || hasBattery }, id: \.self) { metric in
             Toggle(metric.rawValue, isOn: Binding(get: { widgets.shown.contains(metric) },
                                                   set: { widgets.set(metric, shown: $0) }))
         }
