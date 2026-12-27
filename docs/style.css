@@ -12,6 +12,7 @@
   --warm: #ffd166;
   --hot: #ff4866;
   --space: clamp(1.25rem, 4vw, 5rem);
+  --edge: max(var(--space), 50% - 50rem); /* side padding: centers content at 100rem on very wide windows */
   --gap: clamp(4.5rem, 9vw, 9rem);
   --system: -apple-system, system-ui, sans-serif;
 }
@@ -36,7 +37,7 @@ a:hover { text-decoration-thickness: 2px; }
 .art { position: absolute; }
 .skip { position: absolute; left: 1rem; top: -5rem; z-index: 9; padding: .7rem 1rem; background: #fff; }
 .skip:focus { top: 1rem; }
-section { padding: var(--gap) var(--space); }
+section { padding: var(--gap) var(--edge); }
 main > :is(section, .hero) > * { min-width: 0; }
 .intro { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1rem var(--space); align-items: end; margin-bottom: clamp(1.75rem, 3vw, 3rem); }
 
@@ -63,8 +64,8 @@ main > :is(section, .hero) > * { min-width: 0; }
   grid-template: auto auto auto / minmax(0, 1.5fr) minmax(0, 1fr);
   grid-template-areas: "menu menu" "title offer" "work work";
   gap: clamp(1.5rem, 3vw, 3rem) clamp(2rem, 5vw, 6rem);
-  padding: clamp(1.25rem, 2.4vw, 2.5rem) var(--space) 0;
-  background: linear-gradient(var(--koi) calc(100% - 9vw), #fff 0);
+  padding: clamp(1.25rem, 2.4vw, 2.5rem) var(--edge) 0;
+  background: linear-gradient(var(--koi) calc(100% - min(9vw, 10rem)), #fff 0);
 }
 .menu { grid-area: menu; display: flex; justify-content: space-between; align-items: center; }
 .menu a { text-decoration: none; }
@@ -212,7 +213,7 @@ pre code { font-size: 1em; overflow-wrap: normal; }
 .questions dl { display: grid; gap: 2rem; }
 .questions dt { font-size: 1.2em; margin-bottom: .3rem; }
 .questions dd { max-width: 38em; }
-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 2rem; padding: 2rem var(--space); background: var(--koi); }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 2rem; padding: 2rem var(--edge); background: var(--koi); }
 footer p { margin: 0; }
 
 @media (max-width: 760px) {
