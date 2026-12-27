@@ -2,7 +2,7 @@
 # Builds Gaugeling and installs it in ~/Applications.
 # Use --no-install to only build it, in build/, or --dmg to also make build/Gaugeling.dmg, the file people download.
 set -euo pipefail
-version="${VERSION:-2.0.0}"
+version="${VERSION:-2.1.0}"
 cd "$(dirname "$0")"
 
 app=build/Gaugeling.app
