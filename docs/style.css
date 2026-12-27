@@ -171,9 +171,9 @@ main > :is(section, .hero) > * { min-width: 0; }
 .desktop img { width: 100%; }
 
 /* Themes */
-.themes { display: grid; grid-template-columns: 1fr 1.9fr; gap: var(--space); align-items: center; color: #fff; background: #1b1c44; padding-right: 0; overflow: hidden; }
+.themes { display: grid; grid-template-columns: 1fr 1.9fr; gap: var(--space); align-items: center; color: #fff; background: #1b1c44; }
 .themes h2 { margin-bottom: 1.4rem; font-size: clamp(2.1rem, 3.7vw, 3.9rem); }
-.themes img { width: 112%; max-width: none; }
+.themes img { width: 100%; }
 
 /* Processor use */
 .light { display: grid; grid-template-columns: 1fr 1.25fr; gap: 2.5rem var(--space); }
@@ -230,8 +230,6 @@ footer p { margin: 0; }
   .big, .small { padding: 14px; }
   .dials { padding-inline: 2px; }
   .small h3 { margin-bottom: 12px; font-size: 16px; }
-  .themes { padding-right: var(--space); }
-  .themes img { width: 170%; }
   .desktop { overflow: hidden; }
   .desktop img { width: 230%; max-width: none; }
 }
