@@ -6,6 +6,7 @@ struct MenuBarPanel: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @AppStorage("fahrenheit") private var fahrenheit = fahrenheitByDefault
+    @AppStorage("menuBarOnly") private var menuBarOnly = false
 
     var body: some View {
         let s = Monitor.shared.now
@@ -23,6 +24,12 @@ struct MenuBarPanel: View {
                 Text("↓ \(speed(s.download))   ↑ \(speed(s.upload))").monospacedDigit()
             }
             Divider()
+            Toggle(isOn: $menuBarOnly) {
+                Text("Menu bar only").frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .help("Hides the Dock icon and keeps Gaugeling out of the app switcher")
             HStack {
                 Button("Open Gaugeling") {
                     dismiss()

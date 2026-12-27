@@ -16,7 +16,7 @@ final class Widgets: ObservableObject {
             panels.values.forEach(setLevel)
         }
     }
-    var openDashboard: () -> Void = {}   // set by AppMenus, which has access to SwiftUI's openWindow
+    var openDashboard: () -> Void = {}   // set by GaugelingApp, which has access to SwiftUI's openWindow
 
     private var panels: [Metric: NSPanel] = [:]
 
