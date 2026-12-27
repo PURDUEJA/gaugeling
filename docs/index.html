@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free hardware monitor for Mac: CPU and GPU temperature | Gaugeling</title>
+<meta name="description" content="Gaugeling is a free, open source hardware monitor for Mac. See CPU and GPU temperature and load, memory, storage, battery and network. For Apple silicon.">
+<link rel="canonical" href="https://purdueja.github.io/gaugeling/">
+<meta name="theme-color" content="#ff8350">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gaugeling">
+<meta property="og:title" content="Gaugeling, a free hardware monitor for Mac">
+<meta property="og:description" content="See how hot your Mac is and how hard it is working, in a window, the menu bar or on your desktop.">
+<meta property="og:url" content="https://purdueja.github.io/gaugeling/">
+<meta property="og:image" content="https://purdueja.github.io/gaugeling/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Gaugeling showing CPU and GPU dials with koi swimming along them">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="demo.js" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Gaugeling",
+  "description": "A free, open source hardware monitor for Mac. It shows CPU and GPU temperature and load, memory, storage, battery and network.",
+  "url": "https://purdueja.github.io/gaugeling/",
+  "image": "https://purdueja.github.io/gaugeling/icon.png",
+  "screenshot": "https://purdueja.github.io/gaugeling/koi-pond.webp",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "macOS 14 or later",
+  "processorRequirements": "Apple silicon",
+  "downloadUrl": "https://github.com/PURDUEJA/gaugeling/releases/latest/download/Gaugeling.dmg",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" class="art" aria-hidden="true">
+  <defs>
+    <clipPath id="koi-shape"><path d="M99 25C97 44 58 37 24 25C58 13 97 6 99 25Z"/></clipPath>
+    <symbol id="koi" viewBox="0 0 100 50">
+      <g fill="var(--fish)">
+        <path class="tail" d="M32 25C22 27 14 42 1 42Q15 25 1 8C14 8 22 23 32 25Z" opacity=".85"/>
+        <path d="M80 34Q78 49 56 48Q60 34 67 31ZM80 16Q78 1 56 2Q60 16 67 19ZM52 31Q50 42 39 42Q41 34 45 31ZM52 19Q50 8 39 8Q41 16 45 19Z" opacity=".72"/>
+        <path d="M99 25C97 44 58 37 24 25C58 13 97 6 99 25Z"/>
+      </g>
+      <g clip-path="url(#koi-shape)" fill="var(--patch)"><ellipse cx="80" cy="23" rx="13" ry="10"/><ellipse cx="56" cy="28" rx="11" ry="9"/><ellipse cx="38" cy="23" rx="6" ry="6"/></g>
+      <path d="M72 25H40" stroke="#0002" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="90.6" cy="18" r="1.6" fill="#1a1a20"/><circle cx="90.6" cy="32" r="1.6" fill="#1a1a20"/>
+    </symbol>
+    <symbol id="star" viewBox="0 0 100 100"><path d="M50 14L60 37L85 39L66 55L72 80L50 67L28 80L34 55L15 39L40 37Z" fill="#fff3c9" stroke="#fff3c9" stroke-width="9" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<main id="main">
+<div class="hero">
+  <header class="menu">
+    <a class="home" href="./" rel="home"><img src="icon.png" width="48" height="48" alt="">Gaugeling</a>
+    <nav aria-label="Main">
+      <a href="#try">Try it</a>
+      <a href="#install">Install</a>
+      <a href="#questions">Questions</a>
+    </nav>
+  </header>
+  <h1>A free hardware monitor for Mac</h1>
+  <div class="offer">
+    <p>See how hot your Mac is and how hard it is working. Gaugeling is open source and makes no internet connections.</p>
+    <a class="ts-button" href="https://github.com/PURDUEJA/gaugeling/releases/latest/download/Gaugeling.dmg">Download for Mac</a>
+    <p class="limit">For Apple silicon Macs with macOS 14 or later. macOS blocks it the first time, so <a href="#install">follow the install steps</a>.</p>
+  </div>
+  <img class="work" src="koi-pond.webp" width="1920" height="1280" fetchpriority="high" alt="The Gaugeling window in its Koi Pond theme: dials for CPU and GPU load and temperature with a koi at the tip of each, and cards for memory, storage, battery and network">
+</div>
+
+<section class="try" id="try" aria-labelledby="try-h">
+  <div class="intro">
+    <h2 id="try-h">Make this Mac work harder</h2>
+    <p>This is a browser copy of the main window with made-up readings. Move the slider and watch the dials.</p>
+  </div>
+  <div class="controls" id="controls" hidden>
+    <div class="work-control">
+      <label for="work">Workload</label>
+      <input id="work" type="range" min="0" max="100" value="72" aria-describedby="status">
+    </div>
+    <fieldset id="themes"><legend>Theme</legend>
+      <label><input type="radio" name="theme" value="koi"><i style="--a:#08272f;--b:#ff8350"></i>Koi Pond</label>
+      <label><input type="radio" name="theme" value="star"><i style="--a:#0a0b1f;--b:#ffd36e"></i>Starlight</label>
+      <label><input type="radio" name="theme" value="midnight" checked><i style="--a:#131318;--b:#8c5cff"></i>Midnight</label>
+      <label><input type="radio" name="theme" value="forest"><i style="--a:#101a14;--b:#7cc67f"></i>Forest</label>
+      <label><input type="radio" name="theme" value="soft"><i style="--a:#f1ede7;--b:#8374db"></i>Soft Light</label>
+    </fieldset>
+  </div>
+  <div class="window" id="window" data-theme="midnight">
+    <div class="bar-top">
+      <strong>Apple M3 Pro</strong>
+      <div class="unit" role="group" aria-label="Temperature unit" hidden>
+        <button type="button" data-unit="C" aria-pressed="true">°C</button><button type="button" data-unit="F" aria-pressed="false">°F</button>
+      </div>
+    </div>
+    <div class="big" id="cpu"><h3>CPU</h3><div class="dials"></div><p class="detail"></p><svg class="graph" viewBox="0 0 590 54" preserveAspectRatio="none" aria-hidden="true"><path class="area"/><path class="line"/></svg></div>
+    <div class="big" id="gpu"><h3>GPU</h3><div class="dials"></div><p class="detail">18 cores</p><svg class="graph" viewBox="0 0 590 54" preserveAspectRatio="none" aria-hidden="true"><path class="area"/><path class="line"/></svg></div>
+    <div class="small" id="memory"><h3>Memory</h3><b></b><div class="meter"><i></i></div><p></p></div>
+    <div class="small" id="storage"><h3>Storage <span class="t"></span></h3><b>57%</b><div class="meter"><i></i></div><p>291 GB of 512 GB</p></div>
+    <div class="small" id="battery"><h3>Battery <span class="t"></span></h3><b>84%</b><div class="meter"><i></i></div><p>Not charging</p></div>
+    <div class="small" id="network"><h3>Network</h3><p class="rate"><b></b> Download</p><p class="rate"><b>1.8 MB/s</b> Upload</p></div>
+  </div>
+  <p class="status" id="status" role="status"></p>
+  <noscript><p>The practice version needs JavaScript. The picture above shows the real app.</p></noscript>
+</section>
+
+<section class="heat" aria-labelledby="heat-h">
+  <h2 id="heat-h">The color changes when it gets hot</h2>
+  <div class="scale" role="img" aria-label="A temperature scale from 0 to 110 degrees Celsius that changes color at 80 and again at 95"><span></span><span><b>80°C</b></span><span><b>95°C</b></span></div>
+  <div class="heat-text">
+    <p>CPU and GPU temperatures come from the hottest sensor in each, so they can read higher than in apps that show an average.</p>
+    <p>You can switch everything to Fahrenheit. Gaugeling doesn’t show fan speed.</p>
+  </div>
+</section>
+
+<section class="menubar" aria-labelledby="menubar-h">
+  <img src="menu-bar-panel.png" width="580" height="622" loading="lazy" alt="The menu bar panel, with bars and figures for CPU, GPU, memory, storage and battery, and network speeds below">
+  <div>
+    <h2 id="menubar-h">Check it from the menu bar</h2>
+    <p>Close the window and Gaugeling keeps running at the top of your screen. Click its icon to see every reading.</p>
+    <p>If you don’t want the icon, turn it off in the Widgets menu.</p>
+  </div>
+</section>
+
+<section class="desktop" aria-labelledby="desktop-h">
+  <div class="intro">
+    <h2 id="desktop-h">Put readings on your desktop</h2>
+    <p>Add only the widgets you want and drag them into place. They sit behind your windows unless you choose to keep them on top.</p>
+  </div>
+  <img src="widgets.png" width="1444" height="300" loading="lazy" alt="Four desktop widgets: CPU at 24 percent and 61 degrees, GPU at 68 percent and 56 degrees, memory at 62 percent, and network speeds">
+</section>
+
+<section class="themes" aria-labelledby="themes-h">
+  <div>
+    <h2 id="themes-h">Two of the five themes move</h2>
+    <p>Koi swim through Koi Pond. Stars twinkle in Starlight. A koi or a star also rides the tip of each dial and bar.</p>
+    <p>You can turn off each extra by itself. They all hold still when Reduce Motion is on.</p>
+  </div>
+  <img src="starlight.webp" width="1920" height="1280" loading="lazy" alt="The Gaugeling window in its Starlight theme, with a glowing star at the tip of each yellow and blue dial and a night sky behind">
+</section>
+
+<section class="light" aria-labelledby="light-h">
+  <div>
+    <h2 id="light-h">It barely adds to the load</h2>
+    <p>The window stops redrawing when you can’t see it. The moving themes use the most.</p>
+  </div>
+  <div>
+    <table>
+      <caption>Share of one processor core</caption>
+      <tbody>
+        <tr><th scope="row">Hidden</th><td><i style="--v:.5"></i>0.5%</td></tr>
+        <tr><th scope="row">Midnight</th><td><i style="--v:1"></i>1.0%</td></tr>
+        <tr><th scope="row">Soft Light</th><td><i style="--v:1.7"></i>1.7%</td></tr>
+        <tr><th scope="row">Forest</th><td><i style="--v:2.2"></i>2.2%</td></tr>
+        <tr><th scope="row">Koi Pond</th><td><i style="--v:3.2"></i>3.2%</td></tr>
+        <tr><th scope="row">Starlight</th><td><i style="--v:3.7"></i>3.7%</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Measured on an M1 Mac with version 1.1 and the main window. It doesn’t count the drawing macOS does for the app.</p>
+  </div>
+</section>
+
+<section class="private" aria-labelledby="private-h">
+  <h2 id="private-h">Your readings stay on your Mac</h2>
+  <dl>
+    <div><dt>Internet</dt><dd>Gaugeling makes no network connections. Network speed comes from counters macOS already keeps.</dd></div>
+    <div><dt>Permission</dt><dd>It asks for none, and it never needs your admin password.</dd></div>
+    <div><dt>Hardware</dt><dd>It only reads the sensors. It can’t change how your Mac runs.</dd></div>
+    <div><dt>Code</dt><dd>All of it is <a href="https://github.com/PURDUEJA/gaugeling/tree/main/Sources">on GitHub to read</a>, under the MIT license.</dd></div>
+  </dl>
+</section>
+
+<section class="install" id="install" aria-labelledby="install-h">
+  <div class="install-text">
+    <h2 id="install-h">Install Gaugeling</h2>
+    <p>Download the app and drag it to Applications. You allow it once for each version.</p>
+    <a class="ts-button" href="https://github.com/PURDUEJA/gaugeling/releases/latest/download/Gaugeling.dmg">Download for Mac</a>
+    <p class="repo"><a href="https://github.com/PURDUEJA/gaugeling">See Gaugeling on GitHub</a></p>
+  </div>
+  <ol>
+    <li><h3>1. Move it</h3><p>Open Gaugeling.dmg and drag Gaugeling to Applications.</p></li>
+    <li><h3>2. Open it</h3><p>Open Gaugeling from Applications. macOS says it can’t check the app. Choose Done.</p></li>
+    <li><h3>3. Allow it</h3><p>In System Settings, go to Privacy &amp; Security, scroll down and choose Open Anyway next to Gaugeling.</p></li>
+  </ol>
+  <div class="command">
+    <h3>Or build it yourself</h3>
+    <p>This avoids the macOS warning. You need Apple’s command line tools. If you don’t have them, run <code class="whole">xcode-select --install</code> first.</p>
+    <pre tabindex="0" aria-label="Build commands"><code id="commands">git clone https://github.com/PURDUEJA/gaugeling.git
+cd gaugeling
+./build.sh</code></pre>
+    <button class="ts-button" id="copy-commands" type="button" hidden>Copy commands</button>
+    <span id="copy-status" role="status"></span>
+  </div>
+</section>
+
+<section class="questions" id="questions" aria-labelledby="questions-h">
+  <h2 id="questions-h">Questions</h2>
+  <dl>
+    <div><dt>Is Gaugeling really free?</dt><dd>Yes. It is open source under the MIT license, with nothing to buy inside the app.</dd></div>
+    <div><dt>Will it run on my Mac?</dt><dd>It needs an M1 or later and macOS 14 or later. Intel Macs are not supported.</dd></div>
+    <div><dt>Has it been tested on every chip?</dt><dd>No. It has been tested on an M1. Support for M2 to M6 uses known sensor names but hasn’t been tried on those Macs. If a temperature is missing or looks wrong, <a href="https://github.com/PURDUEJA/gaugeling/issues">report it</a> with your chip and macOS version.</dd></div>
+    <div><dt>Why is there a dash instead of a temperature?</dt><dd>Your Mac isn’t reporting that sensor right now. Some chips report GPU temperature only now and then, so wait a minute after opening the app.</dd></div>
+    <div><dt>Why does macOS block it the first time?</dt><dd>Gaugeling is not registered with Apple, so Apple has not checked it for malware. GitHub builds each download from the public code and signs a record of it, which you can <a href="https://github.com/PURDUEJA/gaugeling#check-the-download">check yourself</a>. Building it on your own Mac avoids the warning.</dd></div>
+    <div><dt>I had Hardware Monitor. Is this the same app?</dt><dd>Yes, with a new name. Quit Hardware Monitor and move it to the Trash. Gaugeling starts with its default settings.</dd></div>
+  </dl>
+</section>
+</main>
+
+<footer>
+  <p>Gaugeling is open source under the <a href="https://github.com/PURDUEJA/gaugeling/blob/main/LICENSE">MIT license</a>.</p>
+  <p><a href="https://github.com/PURDUEJA/gaugeling/issues">Report a problem</a></p>
+</footer>
+</body>
+</html>
