@@ -8,7 +8,7 @@ Try it in your browser: https://purdueja.github.io/gaugeling/
 
 - **CPU and GPU:** load, temperature and a two-minute graph
 - **Memory, storage, battery and network** at a glance
-- **Menu bar panel** with every reading in a small space
+- **Menu bar panel** with every reading in a small space, and a switch to run the app only from there
 - **Desktop widgets** for the readings you care about
 - **Five themes**, two of them with animated extras
 - **Private:** no internet connections, no tracking, no admin password
@@ -40,9 +40,13 @@ gh attestation verify ~/Downloads/Gaugeling.dmg --repo PURDUEJA/gaugeling
 
 ## Menu bar panel
 
-<img src="docs/menu-bar-panel.png" width="290" alt="The menu bar panel listing CPU, GPU, memory, storage, battery and network">
+<img src="docs/menu-bar-panel.png" width="290" alt="The menu bar panel listing CPU, GPU, memory, storage, battery and network, with a Menu bar only switch">
 
-Click the gauge icon at the top of your screen. The app keeps running there when you close its window; choose **Quit** in the panel to stop it. To hide the icon, untick **Show in Menu Bar** in the **Widgets** menu.
+Click the gauge icon at the top of your screen. The app keeps running there when you close its window; choose **Quit** in the panel to stop it.
+
+Turn on **Menu bar only** in the panel to close the window, hide the Dock icon and keep Gaugeling out of the app switcher. **Open Gaugeling** still shows the full window when you want it.
+
+To hide the menu bar icon, untick **Show in Menu Bar** in the **Widgets** menu. That also turns off **Menu bar only**, so you can still reach the app.
 
 ## Desktop widgets
 
