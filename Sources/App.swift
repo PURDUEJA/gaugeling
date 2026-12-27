@@ -3,7 +3,7 @@ import SwiftUI
 @main
 enum Main {
     static func main() {
-        guard CommandLine.arguments.contains("--print") else { return HardwareMonitorApp.main() }
+        guard CommandLine.arguments.contains("--print") else { return GaugelingApp.main() }
         // Prints one reading in the terminal, for checking against Activity Monitor.
         let reader = Reader()
         _ = reader.read()
@@ -12,13 +12,13 @@ enum Main {
     }
 }
 
-struct HardwareMonitorApp: App {
+struct GaugelingApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @AppStorage("showInMenuBar") private var showInMenuBar = true
     private let themeSettings = ThemeSettings()
 
     var body: some Scene {
-        Window("Hardware Monitor", id: "main") {
+        Window("Gaugeling", id: "main") {
             Dashboard()
                 .frame(minWidth: 860, minHeight: 600)
                 .themed(scenery: true)
@@ -27,7 +27,7 @@ struct HardwareMonitorApp: App {
         .windowStyle(.hiddenTitleBar)
         .commands { AppMenus() }
 
-        MenuBarExtra("Hardware Monitor", systemImage: themeSettings.menuBarIcon, isInserted: $showInMenuBar) {
+        MenuBarExtra("Gaugeling", systemImage: themeSettings.menuBarIcon, isInserted: $showInMenuBar) {
             MenuBarPanel().themed()
         }
         .menuBarExtraStyle(.window)

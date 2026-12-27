@@ -1,6 +1,8 @@
-# Hardware Monitor for Mac
+# Gaugeling
 
-A simple, good-looking app that shows how hard your Mac is working and how hot it is.
+A free hardware monitor for Mac. It shows how hard your Mac is working and how hot it is.
+
+Try it in your browser: https://purdueja.github.io/gaugeling/
 
 ![The main window in the Midnight theme, with CPU and GPU dials for load and temperature](docs/theme-midnight.png)
 
@@ -17,14 +19,24 @@ A simple, good-looking app that shows how hard your Mac is working and how hot i
 
 You need a Mac with Apple silicon (M1 or later) and macOS 14 or later. Intel Macs aren't supported.
 
-1. Download **Hardware-Monitor.zip** from the [latest release](https://github.com/PURDUEJA/mac-hardware-monitor/releases/latest).
-2. Open the zip and drag **Hardware Monitor** into your **Applications** folder.
-3. Open the app. macOS will block it the first time, because it isn't registered with Apple.
-4. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+1. Download **Gaugeling.dmg** from the [latest release](https://github.com/PURDUEJA/gaugeling/releases/latest).
+2. Open it and drag **Gaugeling** to **Applications**.
+3. Open Gaugeling from Applications. macOS blocks it the first time, because it isn't registered with Apple. Choose **Done**.
+4. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Gaugeling.
 
-You only need steps 3 and 4 once. If you'd rather not bypass that warning, [build it yourself](#build-it-yourself) instead.
+You only need steps 3 and 4 once per version. If you'd rather not bypass that warning, [build it yourself](#build-it-yourself) instead.
 
 To keep it in your Dock, right-click its Dock icon while it's open and choose **Options → Keep in Dock**. To start it when you log in, add it in **System Settings → General → Login Items**.
+
+Upgrading from Hardware Monitor, the old name? Quit it and move it to the Trash. Gaugeling starts with its default settings.
+
+### Check the download
+
+Apple has not checked this app for malware, so only download it from this repository. GitHub builds each release from the code here and signs a record of it. With the [GitHub CLI](https://cli.github.com) you can confirm your copy is that build:
+
+```bash
+gh attestation verify ~/Downloads/Gaugeling.dmg --repo PURDUEJA/gaugeling
+```
 
 ## Menu bar panel
 
@@ -57,7 +69,7 @@ Koi Pond and Starlight have extras you can turn off one by one in the same menu:
 - Apple doesn't document its temperature sensors, so a macOS update could remove some of those readings. The app shows a dash or leaves them out, and the rest keeps working.
 - On chips newer than M6, the app looks for similar sensors by itself, so temperatures may be less exact until the chip is added.
 - The display pauses while you can't see it, to save power. Graphs still have the full two minutes when you come back.
-- **Tested on an M1 Mac.** Support for M2 to M6 is based on known sensor names but hasn't been tried on those Macs. If a temperature is missing or looks wrong on yours, please [open an issue](https://github.com/PURDUEJA/mac-hardware-monitor/issues) and say which chip and macOS version you have.
+- **Tested on an M1 Mac.** Support for M2 to M6 is based on known sensor names but hasn't been tried on those Macs. If a temperature is missing or looks wrong on yours, please [open an issue](https://github.com/PURDUEJA/gaugeling/issues) and say which chip and macOS version you have.
 - Fan speed isn't shown.
 
 ## Build it yourself
@@ -65,8 +77,8 @@ Koi Pond and Starlight have extras you can turn off one by one in the same menu:
 You need Apple's Command Line Tools (`xcode-select --install`).
 
 ```bash
-git clone https://github.com/PURDUEJA/mac-hardware-monitor.git
-cd mac-hardware-monitor
+git clone https://github.com/PURDUEJA/gaugeling.git
+cd gaugeling
 ./build.sh
 ```
 
@@ -75,17 +87,18 @@ That installs the app in the **Applications** folder inside your home folder. An
 | Command | What it does |
 |---|---|
 | `./build.sh --no-install` | Builds the app in `build/` only |
+| `./build.sh --dmg` | Also makes the download, `build/Gaugeling.dmg` |
 | `./test.sh` | Checks the sensor and core handling for every chip |
 | `./screenshots.sh` | Remakes the pictures in `docs/` |
 
-To print one reading in the terminal, run `HardwareMonitor --print` from `Contents/MacOS` inside the app.
+To print one reading in the terminal, run `Gaugeling --print` from `Contents/MacOS` inside the app.
 
 ## Uninstall
 
 Quit the app and move it to the Trash. To remove its settings too:
 
 ```bash
-defaults delete io.github.purdueja.mac-hardware-monitor
+defaults delete io.github.purdueja.gaugeling
 ```
 
 ## Security

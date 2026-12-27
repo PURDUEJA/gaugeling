@@ -24,7 +24,7 @@ struct MenuBarPanel: View {
             }
             Divider()
             HStack {
-                Button("Open Hardware Monitor") {
+                Button("Open Gaugeling") {
                     dismiss()
                     Widgets.shared.openDashboard()
                 }

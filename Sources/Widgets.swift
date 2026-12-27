@@ -85,7 +85,7 @@ private final class WidgetHostingView: NSHostingView<WidgetView> {
         self.metric = metric
         super.init(rootView: WidgetView(metric: metric))
         let menu = NSMenu()
-        menu.addItem(withTitle: "Open Hardware Monitor", action: #selector(openDashboard), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Open Gaugeling", action: #selector(openDashboard), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Remove Widget", action: #selector(removeWidget), keyEquivalent: "").target = self
         self.menu = menu
     }

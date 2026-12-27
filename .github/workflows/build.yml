@@ -30,19 +30,22 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build
-        run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh --no-install
+      - run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh --dmg
+      # Lets anyone confirm the download was built here from this code: gh attestation verify
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: build/Gaugeling.dmg
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd build
-          ditto -c -k --norsrc --keepParent "Hardware Monitor.app" Hardware-Monitor.zip
-          shasum -a 256 Hardware-Monitor.zip > Hardware-Monitor.zip.sha256
-          gh release create "$GITHUB_REF_NAME" Hardware-Monitor.zip Hardware-Monitor.zip.sha256 \
-            --repo "$GITHUB_REPOSITORY" --title "Hardware Monitor ${GITHUB_REF_NAME#v}" \
-            --notes "Download **Hardware-Monitor.zip**, then follow the [install steps](https://github.com/$GITHUB_REPOSITORY#install). Needs an Apple silicon Mac with macOS 14 or later."
+          gh release create "$GITHUB_REF_NAME" build/Gaugeling.dmg --verify-tag \
+            --title "Gaugeling ${GITHUB_REF_NAME#v}" \
+            --notes "Download **Gaugeling.dmg**, open it and drag Gaugeling to Applications. The [install steps](https://purdueja.github.io/gaugeling/#install) cover the macOS warning. Needs an Apple silicon Mac with macOS 14 or later."
